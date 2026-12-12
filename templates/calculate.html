@@ -24,7 +24,9 @@
         <h5>Podatek steam od wystawienia 5%, następnie podatek od gry 10%</h5>
     {% endif %}
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script>
     var casesData = {{ cases | tojson }};
 </script>
