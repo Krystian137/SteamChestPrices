@@ -1,6 +1,28 @@
 # CS2 Case Tracker — Steam Market ETL & Data Analytics App
 
+[![CI Tests](https://github.com/Krystian137/SteamChestPrices/actions/workflows/tests.yml/badge.svg)](https://github.com/Krystian137/SteamChestPrices/actions/workflows/tests.yml)
+[![Update Prices Daily](https://github.com/Krystian137/SteamChestPrices/actions/workflows/main.yml/badge.svg)](https://github.com/Krystian137/SteamChestPrices/actions/workflows/main.yml)
+
 Aplikacja webowa i zautomatyzowany pipeline ETL do śledzenia, gromadzenia i analizy historycznych cen skrzynek CS2 ze **Steam Community Market**. Projekt łączy backend w **Python / Flask / SQLAlchemy**, automatyczną dzienną aktualizację bazy w **GitHub Actions** oraz rozbudowany moduł **Data Analytics (Pandas + NumPy + SQL + Chart.js)**.
+
+## Kluczowe wnioski z analizy (128 056 obserwacji, 2013–2026)
+
+Pełna eksploracja wraz z wygenerowanymi wykresami i tabelami znajduje się w notebooku **[notebooks/eda_cs2_cases.ipynb](notebooks/eda_cs2_cases.ipynb)**.
+
+- **Silne rozwarstwienie rynku (podaż determinuje zwrot, ostatnie 365 dni):** równoważony indeks całego rynku zmienił się niemal płasko (**-1,17%**, poziom `98,83` pkt przy bazie 100), ale wycofane/rzadkie skrzynki kolekcjonerskie wygenerowały najwyższe zwroty i najlepszy wskaźnik Sharpe’a: **CS:GO Weapon Case 2** (**+93,07%**, Sharpe `1,11`, Max DD `-48,48%`), **Operation Bravo Case** (**+63,42%**, Sharpe `1,00`) i **CS:GO Weapon Case 3** (**+61,09%**, Sharpe `0,97`). W tym samym czasie nowsze skrzynki o wysokiej podaży z aktywnej puli/Armory silnie traciły: **Kilowatt Case** (**-69,83%**), **Gallery Case** (**-65,22%**) i **Revolution Case** (**-64,90%**).
+- **Wyraźna sezonowość miesięczna (cała historia 2013–2026):** historycznie najlepszym miesiącem dla rynku skrzynek jest **lipiec** (średni zwrot **+15,45%**, mediana **+13,12%**, dodatni w **84,6%** lat — 11 z 13 obserwacji), a najsłabszym **październik** (średni zwrot **-11,19%**, mediana **-7,19%**, win-rate **28,6%**).
+- **Efekt dywersyfikacji (niska korelacja krótkoterminowa):** średnia korelacja dziennych stóp zwrotu między 10 najdroższymi skrzynkami wynosi zaledwie **`0,12`** (zakres `-0,10` do `+0,23`). Dzięki temu równoważony koszyk skrzynek ma dzienne odchylenie standardowe **`1,82%`**, znacznie niższe niż pojedyncze skrzynki (`75–108%` zmienności rocznej).
+- **Detekcja anomalii cenowych:** 30-dniowy kroczący Z-score (`|Z| ≥ 2,5`) automatycznie wyłapuje nietypowe skoki cenowe (np. **7 istotnych anomalii** w ostatnich 365 dniach dla *Gamma Case*).
+
+### Przykładowe wizualizacje z analizy
+
+| Indeks rynku (baza = 100) z MA7 i MA30 | Analiza Risk vs Return (365 dni) |
+|---|---|
+| ![Indeks rynku CS2](docs/market_index_365d.png) | ![Risk vs Return CS2](docs/risk_vs_return_365d.png) |
+
+| Sezonowość miesięczna i rozkład dziennych zwrotów | Macierz korelacji (Top 10 skrzynek) |
+|---|---|
+| ![Sezonowość i rozkład zwrotów](docs/seasonality_and_returns.png) | ![Macierz korelacji](docs/correlation_heatmap_365d.png) |
 
 ## Architektura i przepływ danych (ETL)
 
