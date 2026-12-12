@@ -2,7 +2,7 @@ name: Update Prices Daily
 
 on:
   schedule:
-    - cron: '0 0 * * *'  # codziennie o północy UTC
+    - cron: '17 0 * * *'  # codziennie o 00:17 UTC (omija szczyt o równej północy UTC)
   workflow_dispatch:
     inputs:
       force:
@@ -13,6 +13,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-price-update
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -50,6 +54,7 @@ jobs:
             echo "Brak zmian w instance/app.db — pomijam commit."
           else
             git commit -m "Daily price update $(date -u '+%Y-%m-%d')"
+            git pull --rebase --autostash origin "${{ github.ref_name }}"
             git push
           fi
         env:
