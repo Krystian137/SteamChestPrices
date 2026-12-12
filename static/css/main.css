@@ -8,8 +8,8 @@
     --accent-olive: #988F2A;
     --accent-orange: #FE5F00;
     --accent-gold: #c9a227;
-    --text-primary: #f0ead6;
-    --text-muted: #a09878;
+    --text-primary: #f4efe0;
+    --text-muted: #c4bca2;
     --border-subtle: rgba(152, 143, 42, 0.2);
     --border-glow: rgba(152, 143, 42, 0.5);
     --green: #4ade80;
@@ -180,7 +180,7 @@ body::before {
     font-family: 'Rajdhani', sans-serif;
     font-size: 1.8rem;
     font-weight: 700;
-    color: rgba(201, 162, 39, 0.2);
+    color: rgba(201, 162, 39, 0.6);
     line-height: 1;
     min-width: 2rem;
 }
@@ -414,9 +414,9 @@ body::before {
 }
 
 .btn-secondary {
-    background: transparent;
+    background: rgba(255,255,255,0.04);
     border: 1px solid var(--border-subtle);
-    color: var(--text-muted);
+    color: var(--text-primary);
     font-family: 'Rajdhani', sans-serif;
     font-weight: 600;
     letter-spacing: 0.05em;
@@ -767,4 +767,125 @@ select option:checked {
     margin-bottom: 1rem;
     font-family: 'Rajdhani', sans-serif;
     letter-spacing: 0.03em;
+}
+
+/* ─── DATA ANALYTICS DASHBOARD ─── */
+.kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    box-shadow: var(--shadow-card);
+    height: 100%;
+}
+
+.kpi-label {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.kpi-value {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.kpi-value-sm {
+    font-size: 1.35rem;
+}
+
+.kpi-value-xs {
+    font-size: 1.05rem;
+}
+
+.analytics-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+}
+
+.corr-table {
+    font-size: 0.78rem;
+    text-align: center;
+    border-collapse: separate;
+    border-spacing: 2px;
+}
+
+.corr-header {
+    max-width: 90px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.corr-row-label {
+    text-align: left;
+    white-space: nowrap;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.corr-cell {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    border-radius: 4px;
+    min-width: 52px;
+}
+
+/* ─── DARK THEME CONTRAST OVERRIDES ─── */
+.text-muted,
+.data-description {
+    color: var(--text-muted) !important;
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+input[type="number"],
+input[type="text"],
+input[type="password"] {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    border-radius: 6px;
+    padding: 0.25rem 0.5rem;
+}
+
+.table-dark {
+    --bs-table-color: var(--text-primary);
+    --bs-table-striped-color: var(--text-primary);
+    --bs-table-hover-color: #ffffff;
+}
+
+.table-dark thead th {
+    color: var(--accent-gold);
+    font-family: 'Rajdhani', sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 0.82rem;
+}
+
+.text-success {
+    color: var(--green) !important;
+}
+
+.text-danger {
+    color: var(--red) !important;
+}
+
+.text-warning {
+    color: #fbbf24 !important;
 }

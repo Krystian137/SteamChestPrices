@@ -1,62 +1,139 @@
 {% extends "base.html" %}
 
+{% block title %}{{ chest_name }} — Analiza ceny{% endblock %}
+
 {% block content %}
-<div class="container-fluid">
-      <div class="row">
+<div class="container-fluid py-3">
+    <div class="row">
         <main role="main" class="pt-3 px-4">
-            <div class="chartjs-size-monitor" style="position: absolute; inset: 0px; overflow: hidden; pointer-events: none; visibility: hidden; z-index: -1;">
-                <div class="chartjs-size-monitor-expand" style="position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;visibility:hidden;z-index:-1;">
-                    <div style="position:absolute;width:1000000px;height:1000000px;left:0;top:0"></div>
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    {% if chest_info.image %}
+                    <img src="{{ chest_info.image }}" alt="{{ chest_name }}" style="width: 56px; height: 56px; object-fit: contain;">
+                    {% endif %}
+                    <h1 class="h2 m-0" data-case-code="{{ case_code }}">{{ chest_name }}</h1>
                 </div>
-                <div class="chartjs-size-monitor-shrink" style="position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;visibility:hidden;z-index:-1;">
-                    <div style="position:absolute;width:200%;height:200%;left:0; top:0"></div>
+
+                <div class="btn-toolbar mb-2 mb-md-0 dropbox">
+                    <div class="dropdown olive">
+                        <button id="time" class="btn btn-sm btn-outline-secondary dropdown-toggle text-light" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar me-1">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            Yearly
+                        </button>
+                        <ul class="dropdown-menu olive" aria-labelledby="time">
+                            <li><a class="dropdown-item text-light" href="#" data-period="Weekly">Weekly</a></li>
+                            <li><a class="dropdown-item text-light" href="#" data-period="Monthly">Monthly</a></li>
+                            <li><a class="dropdown-item text-light" href="#" data-period="Quarterly">Quarterly</a></li>
+                            <li><a class="dropdown-item text-light" href="#" data-period="Yearly">Yearly</a></li>
+                            <li><a class="dropdown-item text-light" href="#" data-period="Total">Total</a></li>
+                        </ul>
+                    </div>
                 </div>
             </div>
-          <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
-            <h1 class="h2" data-case-code="{{ case_code | safe }}">{{ chest_name }}</h1>
-            <div class="btn-toolbar mb-2 mb-md-0 dropbox">
-                <div class="dropdown olive">
-                    <button id="time" class="btn btn-sm btn-outline-secondary dropdown-toggle text-light" type="button"
-                            data-bs-toggle="dropdown" aria-expanded="false">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                        This week
-                    </button>
-                    <ul class="dropdown-menu olive" aria-labelledby="time">
-                        <li><a class="dropdown-item text-light" href="#">Weekly</a></li>
-                        <li><a class="dropdown-item text-light" href="#">Monthly</a></li>
-                        <li><a class="dropdown-item text-light" href="#">Yearly</a></li>
-                        <li><a class="dropdown-item text-light" href="#">Total</a></li>
-                    </ul>
+
+            <!-- ─── CASE ANALYTICS KPI CARDS ─── -->
+            <div class="row g-3 mb-4" id="caseKpiRow">
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Ostatnia cena</div>
+                        <div class="kpi-value kpi-value-sm" id="kpiLatest">{{ "%.2f zł"|format(summary.latest_price) if summary else "—" }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Zwrot w okresie</div>
+                        <div class="kpi-value kpi-value-sm" id="kpiReturn">{{ "%.2f%%"|format(summary.period_return_pct) if summary else "—" }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Max Drawdown</div>
+                        <div class="kpi-value kpi-value-sm text-danger" id="kpiDrawdown">{{ "%.2f%%"|format(summary.max_drawdown_pct) if summary else "—" }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Zmienność roczna</div>
+                        <div class="kpi-value kpi-value-sm" id="kpiVolatility">{{ "%.1f%%"|format(summary.volatility_pct) if summary else "—" }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="kpi-card">
+                        <div class="kpi-label">ATH / ATL</div>
+                        <div class="kpi-value kpi-value-xs" id="kpiAthAtl">{{ "%.2f / %.2f zł"|format(summary.ath, summary.atl) if summary else "—" }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Anomalie (|Z|≥2.5)</div>
+                        <div class="kpi-value kpi-value-sm text-warning" id="kpiAnomalies">{{ summary.anomaly_count if summary else 0 }}</div>
+                    </div>
                 </div>
             </div>
-          </div>
 
-          <canvas class="my-4 chartjs-render-monitor" id="myChart" width="830" height="350" style="display: block; width: 830px; height: 350px;"></canvas>
+            <!-- ─── MAIN TECHNICAL CHART ─── -->
+            <div class="analytics-panel mb-4">
+                <div class="section-label">Analiza techniczna i statystyczna</div>
+                <h3 class="section-title mb-3">Cena, średnie kroczące (MA7 / MA30) oraz anomalie cenowe</h3>
+                <canvas id="myChart" height="105"></canvas>
+            </div>
 
-          <h2>Podsumowanie</h2>
-          <div class="table-responsive">
-            <table class="table table-dark table-striped table-sm">
-              <thead>
-                <tr>
-                  <th>Dzień</th>
-                  <th>Wartość</th>
-                  <th>%</th>
-                </tr>
-              </thead>
-              <tbody id="priceTableBody">
-              </tbody>
-            </table>
-          </div>
+            <!-- ─── ANOMALIES TABLE ─── -->
+            <div class="analytics-panel mb-4">
+                <div class="section-label">Detekcja anomalii</div>
+                <h3 class="section-title mb-2">Nietypowe skoki cenowe (30-dniowy Z-score ≥ 2.5)</h3>
+                <p class="text-muted small mb-3">
+                    Dni, w których dzienna zmiana ceny istotnie odbiegała od 30-dniowej średniej i odchylenia standardowego.
+                </p>
+                <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
+                    <table class="table table-dark table-striped table-sm">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Cena (PLN)</th>
+                                <th>Zmiana dzienna</th>
+                                <th>Z-score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="anomaliesTableBody">
+                            <tr><td colspan="4" class="text-muted">Ładowanie...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ─── DAILY SUMMARY TABLE ─── -->
+            <div class="analytics-panel">
+                <div class="section-label">Historia</div>
+                <h3 class="section-title mb-3">Podsumowanie dzienne</h3>
+                <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                    <table class="table table-dark table-striped table-sm">
+                        <thead>
+                            <tr>
+                                <th>Dzień</th>
+                                <th>Cena (PLN)</th>
+                                <th>MA7</th>
+                                <th>MA30</th>
+                                <th>Zmiana (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="priceTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </main>
-      </div>
     </div>
+</div>
+{% endblock %}
 
-    <script src="{{ url_for('static', filename='js/chest_info.js') }}"></script>
-
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chest_info.js') }}"></script>
 {% endblock %}

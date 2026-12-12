@@ -4,33 +4,53 @@ on:
   schedule:
     - cron: '0 0 * * *'  # codziennie o północy UTC
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Wymuś ponowne pobranie dzisiejszych cen (--force)'
+        required: false
+        default: 'false'
+        type: boolean
+
+permissions:
+  contents: write
 
 jobs:
   update:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.10'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
 
-    - name: Install dependencies
-      run: |
-        pip install -r requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-    - name: Run the update script
-      run: python update.py
+      - name: Run daily price update
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then
+            python update.py --delay 5.0 --force
+          else
+            python update.py --delay 5.0
+          fi
 
-    - name: Commit and push updated database
-      run: |
-        git config --global user.name "github-actions"
-        git config --global user.email "actions@github.com"
-        git add app.db
-        git commit -m "Daily price update $(date '+%Y-%m-%d')" || echo "No changes to commit"
-        git push
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit and push updated database
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instance/app.db
+          if git diff --cached --quiet; then
+            echo "Brak zmian w instance/app.db — pomijam commit."
+          else
+            git commit -m "Daily price update $(date -u '+%Y-%m-%d')"
+            git push
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
