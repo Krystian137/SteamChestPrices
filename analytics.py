@@ -515,9 +515,17 @@ def case_technical_analysis(
 
 
 def portfolio_analytics(user_cases: list, days: int = 180) -> dict:
-    """Compute historical valuation curve, allocation breakdown, and risk metrics for a user's portfolio."""
+    """Compute historical valuation, benchmark comparison, risk metrics, per-position P&L,
+    concentration (HHI), and owned-case correlation matrix for a user's portfolio."""
+    empty = {
+        "history": [],
+        "allocation": [],
+        "positions": [],
+        "correlation": {"labels": [], "matrix": [], "avg_correlation": None},
+        "metrics": None,
+    }
     if not user_cases:
-        return {"history": [], "allocation": [], "metrics": None}
+        return empty
 
     qty_by_code: dict[str, int] = {}
     for uc in user_cases:
@@ -525,18 +533,19 @@ def portfolio_analytics(user_cases: list, days: int = 180) -> dict:
             qty_by_code[uc.case_code] = qty_by_code.get(uc.case_code, 0) + int(uc.quantity)
 
     if not qty_by_code:
-        return {"history": [], "allocation": [], "metrics": None}
+        return empty
 
     case_rows = Case.query.filter(Case.market_code.in_(list(qty_by_code.keys()))).all()
     if not case_rows:
-        return {"history": [], "allocation": [], "metrics": None}
+        return empty
 
     case_ids = [c.id for c in case_rows]
+    case_by_name = {c.name: c for c in case_rows}
     qty_by_name = {c.name: qty_by_code[c.market_code] for c in case_rows}
 
     anchor = latest_database_timestamp()
     if anchor is None:
-        return {"history": [], "allocation": [], "metrics": None}
+        return empty
 
     cutoff = anchor - timedelta(days=days)
     query = (
@@ -550,13 +559,24 @@ def portfolio_analytics(user_cases: list, days: int = 180) -> dict:
     )
     df = pd.read_sql(query.statement, db.engine)
     if df.empty:
-        return {"history": [], "allocation": [], "metrics": None}
+        return empty
 
     df["recorded_at"] = pd.to_datetime(df["recorded_at"])
     df["price"] = df["price"].astype(float)
-    pivot = _daily_pivot(df).ffill().bfill()
+    raw_pivot = _daily_pivot(df)
+    pivot = raw_pivot.ffill().bfill()
     if pivot.empty:
-        return {"history": [], "allocation": [], "metrics": None}
+        return empty
+
+    # All-time high per owned case for "% from ATH"
+    ath_rows = (
+        db.session.query(Case.name, func.max(PriceEntry.price))
+        .join(PriceEntry, PriceEntry.case_id == Case.id)
+        .filter(Case.id.in_(case_ids))
+        .group_by(Case.name)
+        .all()
+    )
+    ath_by_name = {name: float(val) for name, val in ath_rows}
 
     weighted = pd.DataFrame(index=pivot.index)
     for col in pivot.columns:
@@ -565,45 +585,175 @@ def portfolio_analytics(user_cases: list, days: int = 180) -> dict:
     total_series = weighted.sum(axis=1)
     net_series = total_series * STEAM_NET_MULTIPLIER
 
-    latest_values = weighted.iloc[-1]
-    total_latest = float(latest_values.sum())
-
-    allocation = []
-    for col, val in latest_values.sort_values(ascending=False).items():
-        share = (float(val) / total_latest * 100.0) if total_latest > 0 else 0.0
-        allocation.append(
-            {
-                "name": str(col),
-                "quantity": int(qty_by_name.get(col, 0)),
-                "value": round(float(val), 2),
-                "share_pct": round(share, 1),
-            }
-        )
-
     start_val = float(total_series.iloc[0])
+    total_latest = float(total_series.iloc[-1])
+    period_pnl_pln = round(total_latest - start_val, 2)
     period_change_pct = (
         round((total_latest - start_val) / start_val * 100.0, 2)
         if start_val > 0
         else 0.0
     )
 
+    # Portfolio daily returns, volatility & Sharpe-like ratio
+    port_daily_ret = total_series.pct_change().dropna()
+    port_vol_daily = float(port_daily_ret.std()) if len(port_daily_ret) >= 2 else 0.0
+    ann_volatility_pct = round(port_vol_daily * np.sqrt(365) * 100.0, 2)
+    sharpe_ratio = (
+        round(float(port_daily_ret.mean()) / port_vol_daily * np.sqrt(365), 2)
+        if port_vol_daily > 0
+        else 0.0
+    )
+
+    # Benchmark: equal-weighted CS2 market index over the same period
+    market_series_list = market_index(days=days)
+    market_map = {item["date"]: item["index"] for item in market_series_list}
+
+    portfolio_idx = (total_series / start_val * 100.0) if start_val > 0 else pd.Series(100.0, index=total_series.index)
+    aligned_market = pd.Series(
+        [market_map.get(d.strftime("%Y-%m-%d"), np.nan) for d in total_series.index],
+        index=total_series.index,
+    ).ffill().bfill()
+    if not aligned_market.isna().all() and float(aligned_market.iloc[0]) > 0:
+        aligned_market = aligned_market / float(aligned_market.iloc[0]) * 100.0
+        market_change_pct = round(float(aligned_market.iloc[-1]) - 100.0, 2)
+        alpha_pct = round(period_change_pct - market_change_pct, 2)
+
+        mkt_ret = aligned_market.pct_change().dropna()
+        joined = pd.concat([port_daily_ret.rename("p"), mkt_ret.rename("m")], axis=1).dropna()
+        if len(joined) >= 5 and float(joined["m"].var()) > 0:
+            beta = round(float(joined["p"].cov(joined["m"]) / joined["m"].var()), 2)
+        else:
+            beta = None
+    else:
+        aligned_market = pd.Series(np.nan, index=total_series.index)
+        market_change_pct = None
+        alpha_pct = None
+        beta = None
+
+    # Allocation, HHI concentration index, and per-position analytics
+    latest_values = weighted.iloc[-1]
+    start_values = weighted.iloc[0]
+
+    allocation = []
+    positions = []
+    hhi = 0.0
+
+    for col, val in latest_values.sort_values(ascending=False).items():
+        val_f = float(val)
+        start_col_val = float(start_values[col])
+        share = (val_f / total_latest * 100.0) if total_latest > 0 else 0.0
+        hhi += share**2
+
+        allocation.append(
+            {
+                "name": str(col),
+                "quantity": int(qty_by_name.get(col, 0)),
+                "value": round(val_f, 2),
+                "share_pct": round(share, 1),
+            }
+        )
+
+        price_series = pivot[col].dropna()
+        pos_start_price = float(price_series.iloc[0])
+        pos_end_price = float(price_series.iloc[-1])
+        pos_return_pct = (
+            round((pos_end_price - pos_start_price) / pos_start_price * 100.0, 2)
+            if pos_start_price > 0
+            else 0.0
+        )
+        pos_pnl_pln = round(val_f - start_col_val, 2)
+        contribution_pct = (
+            round((pos_pnl_pln / start_val) * 100.0, 2)
+            if start_val > 0
+            else 0.0
+        )
+
+        pos_ret = price_series.pct_change().dropna()
+        pos_vol = round(float(pos_ret.std() * np.sqrt(365) * 100.0), 1) if len(pos_ret) >= 2 else 0.0
+        pos_dd = _max_drawdown_pct(price_series)
+        pos_ath = ath_by_name.get(col, pos_end_price)
+        pct_from_ath = round((pos_end_price - pos_ath) / pos_ath * 100.0, 1) if pos_ath > 0 else 0.0
+
+        case_obj = case_by_name[col]
+        positions.append(
+            {
+                "name": str(col),
+                "code": case_obj.market_code,
+                "quantity": int(qty_by_name.get(col, 0)),
+                "latest_price": round(pos_end_price, 2),
+                "current_value": round(val_f, 2),
+                "net_value": round(val_f * STEAM_NET_MULTIPLIER, 2),
+                "share_pct": round(share, 1),
+                "period_return_pct": pos_return_pct,
+                "pnl_pln": pos_pnl_pln,
+                "contribution_pct": contribution_pct,
+                "volatility_pct": pos_vol,
+                "max_drawdown_pct": pos_dd,
+                "ath": round(pos_ath, 2),
+                "pct_from_ath": pct_from_ath,
+            }
+        )
+
+    hhi_int = int(round(hhi))
+    if hhi_int < 1500:
+        diversification_label = "Wysoka"
+    elif hhi_int <= 2500:
+        diversification_label = "Średnia"
+    else:
+        diversification_label = "Niska (wysoka koncentracja)"
+
+    best_performer = max(positions, key=lambda p: p["period_return_pct"]) if positions else None
+    worst_performer = min(positions, key=lambda p: p["period_return_pct"]) if positions else None
+
+    # Owned-cases correlation matrix
+    corr_data = {"labels": [], "matrix": [], "avg_correlation": None}
+    if len(pivot.columns) >= 2:
+        owned_returns = pivot.pct_change().dropna(how="all")
+        corr = owned_returns.corr().fillna(0.0)
+        labels = [str(c) for c in corr.columns]
+        matrix = [[round(float(v), 2) for v in row] for row in corr.values]
+
+        off_diag = [
+            float(corr.values[i, j])
+            for i in range(len(labels))
+            for j in range(i + 1, len(labels))
+        ]
+        avg_corr = round(float(np.mean(off_diag)), 2) if off_diag else None
+        corr_data = {"labels": labels, "matrix": matrix, "avg_correlation": avg_corr}
+
     history = [
         {
             "date": date.strftime("%Y-%m-%d"),
             "gross": round(float(gross), 2),
             "net": round(float(net), 2),
+            "portfolio_index": round(float(p_idx), 2),
+            "market_index": round(float(m_idx), 2) if pd.notna(m_idx) else None,
         }
-        for date, gross, net in zip(total_series.index, total_series, net_series)
+        for date, gross, net, p_idx, m_idx in zip(
+            total_series.index, total_series, net_series, portfolio_idx, aligned_market
+        )
     ]
 
     return {
         "history": history,
         "allocation": allocation,
+        "positions": positions,
+        "correlation": corr_data,
         "metrics": {
             "total_gross": round(total_latest, 2),
             "total_net": round(total_latest * STEAM_NET_MULTIPLIER, 2),
             "period_change_pct": period_change_pct,
+            "period_pnl_pln": period_pnl_pln,
+            "market_change_pct": market_change_pct,
+            "alpha_pct": alpha_pct,
+            "ann_volatility_pct": ann_volatility_pct,
+            "sharpe_ratio": sharpe_ratio,
             "max_drawdown_pct": _max_drawdown_pct(total_series),
+            "beta": beta,
+            "hhi": hhi_int,
+            "diversification_label": diversification_label,
+            "best_performer": best_performer,
+            "worst_performer": worst_performer,
             "days": days,
         },
     }

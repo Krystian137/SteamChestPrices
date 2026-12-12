@@ -373,6 +373,61 @@ def delete_chest(case_id):
     return redirect(url_for("main.user_chests"))
 
 
+@main.route("/user_chests/export.csv")
+@login_required
+def export_user_portfolio_csv():
+    days = request.args.get("days", 180, type=int)
+    if days not in (30, 90, 180, 365):
+        days = 180
+
+    user_cases = UserCase.query.filter_by(user_id=current_user.id).all()
+    stats = portfolio_analytics(user_cases, days=days)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "case_name",
+            "quantity",
+            "latest_price_pln",
+            "gross_value_pln",
+            "net_value_pln",
+            "portfolio_share_pct",
+            f"return_{days}d_pct",
+            f"pnl_{days}d_pln",
+            "contribution_pct",
+            "ann_volatility_pct",
+            "max_drawdown_pct",
+            "ath_pln",
+            "pct_from_ath",
+        ]
+    )
+    for pos in stats["positions"]:
+        writer.writerow(
+            [
+                pos["name"],
+                pos["quantity"],
+                pos["latest_price"],
+                pos["current_value"],
+                pos["net_value"],
+                pos["share_pct"],
+                pos["period_return_pct"],
+                pos["pnl_pln"],
+                pos["contribution_pct"],
+                pos["volatility_pct"],
+                pos["max_drawdown_pct"],
+                pos["ath"],
+                pos["pct_from_ath"],
+            ]
+        )
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=my_cs2_portfolio_{days}d.csv"},
+    )
+
+
 @main.route("/data")
 def data():
     period_days = request.args.get("period", 365, type=int)

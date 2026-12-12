@@ -36,9 +36,9 @@ jobs:
       - name: Run daily price update
         run: |
           if [ "${{ inputs.force }}" = "true" ]; then
-            python update.py --delay 5.0 --force
+            python update.py --delay 6.0 --force
           else
-            python update.py --delay 5.0
+            python update.py --delay 6.0
           fi
 
       - name: Commit and push updated database
