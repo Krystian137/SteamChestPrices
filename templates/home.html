@@ -1,5 +1,21 @@
 {% extends "base.html" %}
 
+{% block title %}{{ site_name }} — Aktualne ceny 39 skrzynek CS2 (Steam Market PLN){% endblock %}
+{% block meta_description %}Sprawdź aktualne ceny, dzienne zmiany procentowe i historię 39 skrzynek CS2 ze Steam Community Market w PLN. Sortuj po cenie i wzrostach, analizuj trendy.{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": {{ site_name | tojson }},
+  "url": {{ site_url | tojson }},
+  "inLanguage": "pl",
+  "description": "Analityka cen skrzynek CS2 ze Steam Market — historia od 2013 r., wskaźniki ryzyka, Z-score i portfel."
+}
+</script>
+{% endblock %}
+
 {% block content %}
 <div class="py-5">
     <div class="container">
@@ -16,7 +32,7 @@
                 <div class="col-md-4">
                     <a href="{{ url_for('main.chest_info', case_code=chest_info['code']) }}" class="gainer-card">
                         <div class="gainer-card-rank">{{ loop.index }}</div>
-                        <img src="{{ chest_info.image }}" alt="{{ chest_name }}">
+                        <img src="{{ chest_info.image }}" alt="{{ chest_name }}" loading="lazy" width="140" height="100">
                         <div class="gainer-card-info">
                             <div class="gainer-card-name">{{ chest_name }}</div>
                             <div class="gainer-card-price">{{ chest_info['latest_price_str'] }}</div>
@@ -55,7 +71,7 @@
             {% for chest_name, chest_info in cases %}
             <a href="{{ url_for('main.chest_info', case_code=chest_info['code']) }}" class="case-card">
                 <div class="case-card-img-wrap">
-                    <img src="{{ chest_info.image }}" alt="{{ chest_name }}">
+                    <img src="{{ chest_info.image }}" alt="{{ chest_name }}" loading="lazy" width="140" height="100">
                 </div>
                 <div class="case-card-body">
                     <div class="case-card-name">{{ chest_name }}</div>

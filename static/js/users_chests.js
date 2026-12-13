@@ -70,10 +70,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 document.addEventListener("DOMContentLoaded", function () {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+
     document.querySelectorAll(".delete-btn").forEach(button => {
         button.addEventListener("click", function () {
             if (!confirm("Czy na pewno chcesz usunąć tę skrzynię?")) return;
-            fetch(this.dataset.url, { method: "POST" })
+            fetch(this.dataset.url, {
+                method: "POST",
+                headers: csrfToken ? { "X-CSRFToken": csrfToken } : {}
+            })
                 .then(response => response.text())
                 .then(() => location.reload());
         });
@@ -84,6 +90,7 @@ document.addEventListener("DOMContentLoaded", function () {
             event.preventDefault();
             fetch(this.action, {
                 method: "POST",
+                headers: csrfToken ? { "X-CSRFToken": csrfToken } : {},
                 body: new FormData(this)
             }).then(response => response.text())
               .then(() => location.reload());

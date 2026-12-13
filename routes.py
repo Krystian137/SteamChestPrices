@@ -1,10 +1,25 @@
 import csv
+from datetime import timedelta
 import io
+import time
+from xml.sax.saxutils import escape as xml_escape
 
-from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from __init__ import limiter
 from analytics import (
     STEAM_NET_MULTIPLIER,
     all_time_extremes,
@@ -25,6 +40,18 @@ from models import Case, PriceEntry, User, UserCase, db
 
 main = Blueprint("main", __name__)
 
+# Lightweight in-memory TTL cache for heavy /data analytics queries.
+# Keyed by (period_days, latest_db_timestamp) so fresh price updates invalidate automatically.
+_ANALYTICS_CACHE: dict[tuple[int, str], tuple[float, dict]] = {}
+
+
+def clear_analytics_cache() -> None:
+    _ANALYTICS_CACHE.clear()
+
+
+def _get_site_url() -> str:
+    return (current_app.config.get("SITE_URL") or request.url_root).rstrip("/")
+
 
 def _snapshot_as_dict(snapshot: list[dict]) -> dict[str, dict]:
     return {
@@ -41,6 +68,7 @@ def _snapshot_as_dict(snapshot: list[dict]) -> dict[str, dict]:
 
 
 @main.route("/login", methods=["GET", "POST"])
+@limiter.limit("15 per minute")
 def login():
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -63,6 +91,7 @@ def logout():
 
 
 @main.route("/register", methods=["GET", "POST"])
+@limiter.limit("10 per minute")
 def register():
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -70,6 +99,14 @@ def register():
 
         if not name or not password:
             flash("Wprowadź nazwę użytkownika i hasło", "danger")
+            return redirect(url_for("main.register"))
+
+        if len(name) < 3 or len(name) > 60:
+            flash("Nazwa użytkownika musi mieć od 3 do 60 znaków", "danger")
+            return redirect(url_for("main.register"))
+
+        if len(password) < 8:
+            flash("Hasło musi mieć co najmniej 8 znaków", "danger")
             return redirect(url_for("main.register"))
 
         if User.query.filter_by(name=name).first():
@@ -88,6 +125,7 @@ def register():
 
 
 @main.route("/search", methods=["POST"])
+@limiter.limit("40 per minute")
 def search():
     query = request.form.get("query", "").strip()
     snapshot = get_cases_snapshot()
@@ -117,6 +155,7 @@ def search():
         query=query,
         current_sort="name",
         current_order="asc",
+        noindex=True,
     )
 
 
@@ -157,7 +196,7 @@ def home():
 def chest_info(case_code):
     case = find_case_by_code(case_code)
     if case is None:
-        return "Nie znaleziono skrzynki.", 404
+        abort(404)
 
     analysis = case_technical_analysis(case.market_code, days=365)
     chest_info_dict = {
@@ -175,6 +214,7 @@ def chest_info(case_code):
 
 
 @main.route("/get_price_history/<path:case_code>")
+@limiter.limit("60 per minute")
 def get_price_history(case_code):
     period = request.args.get("period", "Total")
     period_days_map = {
@@ -194,6 +234,7 @@ def get_price_history(case_code):
 
 
 @main.route("/api/cases/<path:market_code>/analysis")
+@limiter.limit("60 per minute")
 def api_case_analysis(market_code):
     period = request.args.get("period", "year").lower()
     days_map = {
@@ -375,6 +416,7 @@ def delete_chest(case_id):
 
 @main.route("/user_chests/export.csv")
 @login_required
+@limiter.limit("20 per minute")
 def export_user_portfolio_csv():
     days = request.args.get("days", 180, type=int)
     if days not in (30, 90, 180, 365):
@@ -435,25 +477,38 @@ def data():
         period_days = 365
 
     last_ts = latest_database_timestamp()
-    context = {
-        "gainers": top_movers(days=period_days, limit=5, direction="gainers"),
-        "losers": top_movers(days=period_days, limit=5, direction="losers"),
-        "volatile": most_volatile(days=period_days, limit=5),
-        "extremes": all_time_extremes(),
-        "index_series": market_index(days=period_days),
-        "risk_return": risk_vs_return(days=period_days),
-        "correlation": correlation_matrix(days=period_days, top_n=10),
-        "returns_dist": daily_returns_distribution(days=period_days, bins=20),
-        "seasonality": monthly_seasonality(),
-        "period_days": period_days,
-        "last_updated": last_ts.strftime("%Y-%m-%d") if last_ts else "Brak danych",
-        "total_cases": Case.query.count(),
-        "total_entries": PriceEntry.query.count(),
-    }
+    ts_key = last_ts.isoformat() if last_ts else "empty"
+    cache_key = (period_days, ts_key)
+    ttl = current_app.config.get("ANALYTICS_CACHE_TTL", 600)
+    now = time.monotonic()
+
+    cached = _ANALYTICS_CACHE.get(cache_key)
+    if ttl > 0 and cached is not None and (now - cached[0]) < ttl:
+        context = cached[1]
+    else:
+        context = {
+            "gainers": top_movers(days=period_days, limit=5, direction="gainers"),
+            "losers": top_movers(days=period_days, limit=5, direction="losers"),
+            "volatile": most_volatile(days=period_days, limit=5),
+            "extremes": all_time_extremes(),
+            "index_series": market_index(days=period_days),
+            "risk_return": risk_vs_return(days=period_days),
+            "correlation": correlation_matrix(days=period_days, top_n=10),
+            "returns_dist": daily_returns_distribution(days=period_days, bins=20),
+            "seasonality": monthly_seasonality(),
+            "period_days": period_days,
+            "last_updated": last_ts.strftime("%Y-%m-%d") if last_ts else "Brak danych",
+            "total_cases": Case.query.count(),
+            "total_entries": PriceEntry.query.count(),
+        }
+        if ttl > 0:
+            _ANALYTICS_CACHE[cache_key] = (now, context)
+
     return render_template("data.html", **context)
 
 
 @main.route("/data/export.csv")
+@limiter.limit("20 per minute")
 def export_csv():
     output = io.StringIO()
     writer = csv.writer(output)
@@ -475,6 +530,7 @@ def export_csv():
 
 
 @main.route("/data/export.json")
+@limiter.limit("20 per minute")
 def export_json():
     rows = (
         db.session.query(Case.name, Case.market_code, PriceEntry.recorded_at, PriceEntry.price)
@@ -493,6 +549,7 @@ def export_json():
 
 
 @main.route("/api/cases")
+@limiter.limit("60 per minute")
 def api_cases():
     all_cases = Case.query.order_by(Case.name).all()
     return jsonify(
@@ -504,8 +561,9 @@ def api_cases():
 
 
 @main.route("/api/cases/<path:market_code>/prices")
+@limiter.limit("60 per minute")
 def api_case_prices(market_code):
-    period = request.args.get("period", "year")  # week / month / year / all
+    period = request.args.get("period", "year")
     days_map = {"week": 7, "month": 30, "quarter": 90, "year": 365, "all": None}
     days = days_map.get(period, 365)
 
@@ -517,8 +575,6 @@ def api_case_prices(market_code):
     if days is not None:
         anchor = latest_database_timestamp()
         if anchor is not None:
-            from datetime import timedelta
-
             cutoff = anchor - timedelta(days=days)
             query = query.filter(PriceEntry.recorded_at >= cutoff)
 
@@ -527,4 +583,127 @@ def api_case_prices(market_code):
             {"date": e.recorded_at.strftime("%Y-%m-%d %H:%M"), "price": float(e.price)}
             for e in query.all()
         ]
+    )
+
+
+# ─── EDUCATIONAL, TRUST & LEGAL PAGES (SEO + ADSENSE / GDPR) ───
+
+
+@main.route("/poradnik")
+def guide():
+    return render_template("guide.html")
+
+
+@main.route("/o-projekcie")
+def about():
+    last_ts = latest_database_timestamp()
+    return render_template(
+        "about.html",
+        total_cases=Case.query.count(),
+        total_entries=PriceEntry.query.count(),
+        last_updated=last_ts.strftime("%Y-%m-%d") if last_ts else "—",
+    )
+
+
+@main.route("/polityka-prywatnosci")
+def privacy():
+    return render_template("privacy.html")
+
+
+@main.route("/regulamin")
+def terms():
+    return render_template("terms.html")
+
+
+# ─── TECHNICAL SEO, ADS.TXT & HEALTH CHECK ───
+
+
+@main.route("/robots.txt")
+def robots_txt():
+    site_url = _get_site_url()
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /login",
+        "Disallow: /register",
+        "Disallow: /logout",
+        "Disallow: /user_chests",
+        "Disallow: /search",
+        "Disallow: /api/",
+        "Disallow: /get_price_history/",
+        "",
+        f"Sitemap: {site_url}/sitemap.xml",
+    ]
+    return Response("\n".join(lines) + "\n", mimetype="text/plain")
+
+
+@main.route("/sitemap.xml")
+def sitemap_xml():
+    site_url = _get_site_url()
+    last_ts = latest_database_timestamp()
+    default_lastmod = last_ts.strftime("%Y-%m-%d") if last_ts else "2026-12-13"
+
+    static_pages = [
+        (url_for("main.home"), default_lastmod, "daily", "1.0"),
+        (url_for("main.data"), default_lastmod, "daily", "0.9"),
+        (url_for("main.calculate"), default_lastmod, "weekly", "0.8"),
+        (url_for("main.guide"), default_lastmod, "monthly", "0.8"),
+        (url_for("main.about"), default_lastmod, "monthly", "0.6"),
+        (url_for("main.privacy"), default_lastmod, "yearly", "0.3"),
+        (url_for("main.terms"), default_lastmod, "yearly", "0.3"),
+    ]
+
+    xml_entries = []
+    for path, lastmod, changefreq, priority in static_pages:
+        loc = xml_escape(f"{site_url}{path}")
+        xml_entries.append(
+            f"  <url>\n"
+            f"    <loc>{loc}</loc>\n"
+            f"    <lastmod>{lastmod}</lastmod>\n"
+            f"    <changefreq>{changefreq}</changefreq>\n"
+            f"    <priority>{priority}</priority>\n"
+            f"  </url>"
+        )
+
+    for case in Case.query.order_by(Case.name).all():
+        case_path = url_for("main.chest_info", case_code=case.market_code)
+        loc = xml_escape(f"{site_url}{case_path}")
+        xml_entries.append(
+            f"  <url>\n"
+            f"    <loc>{loc}</loc>\n"
+            f"    <lastmod>{default_lastmod}</lastmod>\n"
+            f"    <changefreq>daily</changefreq>\n"
+            f"    <priority>0.85</priority>\n"
+            f"  </url>"
+        )
+
+    xml_body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(xml_entries)
+        + "\n</urlset>\n"
+    )
+    return Response(xml_body, mimetype="application/xml")
+
+
+@main.route("/ads.txt")
+def ads_txt():
+    client_id = current_app.config.get("ADSENSE_CLIENT_ID", "")
+    if client_id:
+        pub_id = client_id[3:] if client_id.startswith("ca-") else client_id
+        body = f"google.com, {pub_id}, DIRECT, f08c47fec0942fa0\n"
+    else:
+        body = "# Google AdSense publisher ID not configured yet (set ADSENSE_CLIENT_ID in .env)\n"
+    return Response(body, mimetype="text/plain")
+
+
+@main.route("/health")
+def health():
+    last_ts = latest_database_timestamp()
+    return jsonify(
+        {
+            "status": "ok",
+            "cases": Case.query.count(),
+            "last_updated": last_ts.strftime("%Y-%m-%d") if last_ts else None,
+        }
     )

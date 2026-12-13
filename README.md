@@ -107,7 +107,17 @@ pytest -v
 
 ## Stack technologiczny
 
-- **Backend:** Python 3.12, Flask, Flask-SQLAlchemy, Flask-Login, SQLite
+- **Backend:** Python 3.12, Flask, Flask-SQLAlchemy, Flask-Login, Flask-WTF (CSRF), Flask-Limiter, SQLite, Gunicorn
 - **Data Analysis:** Pandas, NumPy, SQL (window functions), Matplotlib, Jupyter
-- **Frontend:** Jinja2, Bootstrap 5, Chart.js
-- **Automation & Quality:** GitHub Actions (cron ETL + CI), pytest
+- **Frontend & SEO:** Jinja2, Bootstrap 5, Chart.js, dynamiczny `sitemap.xml`, `robots.txt`, JSON-LD (`WebSite`, `Dataset`, `BreadcrumbList`, `FAQPage`), Open Graph
+- **Security, GDPR & Monetization:** CSRF, nagłówki CSP / HSTS / XFO / Referrer-Policy, rate limiting, baner zgody cookies (RODO), `/polityka-prywatnosci`, `/regulamin`, `/o-projekcie`, `/poradnik`, `/ads.txt` oraz opcjonalne sloty Google AdSense / GA4
+- **Automation & Deploy:** GitHub Actions (cron ETL + CI), `pytest`, `Dockerfile`, `Procfile`
+
+## Wdrożenie produkcyjne i monetyzacja (SEO / AdSense)
+
+1. Ustaw zmienne środowiskowe na hostingu (Render / Railway / VPS z Docker + Nginx) na podstawie `.env.example`:
+   - `SECRET_KEY` (długi losowy ciąg), `IS_PRODUCTION=true`, `SITE_URL=https://twojadomena.pl`, `CONTACT_EMAIL=...`
+2. Aby włączyć reklamy Google AdSense lub Google Analytics 4 (ładowane warunkowo **dopiero po zgodzie w banerze cookies**):
+   - ustaw `ADSENSE_CLIENT_ID=ca-pub-...`, opcjonalnie `ADSENSE_SLOT_MID=...` oraz `GA_MEASUREMENT_ID=G-...`.
+   - Plik `/ads.txt` wygeneruje się automatycznie z `ADSENSE_CLIENT_ID`.
+3. Zgłoś mapę strony `https://twojadomena.pl/sitemap.xml` w **Google Search Console**.

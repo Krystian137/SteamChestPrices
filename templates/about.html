@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}O projekcie i kontakt — {{ site_name }}{% endblock %}
+{% block meta_description %}Dowiedz się, jak działa CS2 Case Tracker, skąd pochodzą dane ze Steam Market, jak są aktualizowane oraz jak skontaktować się z autorem serwisu.{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="section-label">O serwisie</div>
+    <h1 class="display-6 fw-bold mb-4">O projekcie {{ site_name }}</h1>
+
+    <div class="legal-card mb-4">
+        <h2 class="h4 fw-bold mb-3">Czym jest {{ site_name }}?</h2>
+        <p class="text-muted">
+            <strong>{{ site_name }}</strong> to niezależna platforma analityczna przeznaczona dla graczy i pasjonatów rynku
+            przedmiotów Counter-Strike 2. Serwis gromadzi, porządkuje i wizualizuje historyczne oraz bieżące ceny skrzynek CS2
+            z Rynku Społeczności Steam (w PLN), udostępniając profesjonalne narzędzia analityczne — od średnich kroczących i
+            wykrywania anomalii statystycznych po pełną analitykę własnego portfela skrzynek.
+        </p>
+
+        <div class="row g-3 my-3">
+            <div class="col-md-4">
+                <div class="kpi-card">
+                    <div class="kpi-label">Monitorowane skrzynki</div>
+                    <div class="kpi-value kpi-value-sm">{{ total_cases }}</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card">
+                    <div class="kpi-label">Zapisane obserwacje</div>
+                    <div class="kpi-value kpi-value-sm">{{ "{:,}".format(total_entries).replace(",", " ") }}</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card">
+                    <div class="kpi-label">Ostatnia aktualizacja</div>
+                    <div class="kpi-value kpi-value-sm">{{ last_updated }}</div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="h4 fw-bold mt-4 mb-3">Metodologia i źródło danych</h2>
+        <ul class="text-muted">
+            <li>Ceny są pobierane raz dziennie z publicznych notowań Steam Community Market w walucie PLN za pomocą zautomatyzowanego pipeline’u ETL.</li>
+            <li>Wszystkie wskaźniki (indeks rynku, MA7/MA30, zmienność roczna, Sharpe, Max Drawdown, Z-score, korelacje, HHI) wyliczane są automatycznie w Pythonie (Pandas, NumPy, SQL) na ujednoliconych szeregach dziennych.</li>
+            <li>Pełny opis metodologii znajdziesz w zakładce <a href="{{ url_for('main.guide') }}" class="text-warning">Poradnik wskaźników</a>, a otwarty zbiór danych możesz pobrać w formacie CSV/JSON na stronie <a href="{{ url_for('main.data') }}" class="text-warning">Dane</a>.</li>
+        </ul>
+
+        <h2 class="h4 fw-bold mt-4 mb-3">Kontakt i współpraca</h2>
+        <p class="text-muted mb-0">
+            Zauważyłeś błąd w danych, brakującą nową skrzynkę CS2 albo masz propozycję współpracy? Napisz na adres:
+            <a href="mailto:{{ contact_email }}" class="text-warning fw-semibold">{{ contact_email }}</a>.
+        </p>
+    </div>
+</div>
+{% endblock %}

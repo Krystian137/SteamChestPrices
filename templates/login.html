@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}Logowanie — {{ site_name }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
 <div class="auth-wrapper">
@@ -8,6 +10,7 @@
         <p class="auth-subtitle">Zaloguj się, aby zarządzać swoimi skrzyniami</p>
 
         <form method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="auth-field">
                 <label class="auth-label" for="name">Login</label>
                 <input

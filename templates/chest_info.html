@@ -1,6 +1,22 @@
 {% extends "base.html" %}
 
-{% block title %}{{ chest_name }} — Analiza ceny{% endblock %}
+{% block title %}{{ chest_name }} — Cena, wykres historyczny, MA7/MA30 i anomalie | {{ site_name }}{% endblock %}
+{% block meta_description %}Sprawdź aktualną cenę {{ chest_name }} ({{ "%.2f zł"|format(summary.latest_price) if summary else "PLN" }}), historię notowań na Steam Market, średnie MA7/MA30, Max Drawdown oraz wykryte anomalie Z-score.{% endblock %}
+{% block og_title %}{{ chest_name }} — Analiza ceny CS2 | {{ site_name }}{% endblock %}
+{% block og_image %}{{ chest_info.image or (site_url ~ url_for('static', filename='img/Logo_CS2_Case_Tracer.png')) }}{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Strona główna", "item": "{{ site_url }}/"},
+    {"@type": "ListItem", "position": 2, "name": {{ chest_name | tojson }}, "item": {{ canonical_url | tojson }}}
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-3">
@@ -81,14 +97,20 @@
             <!-- ─── MAIN TECHNICAL CHART ─── -->
             <div class="analytics-panel mb-4">
                 <div class="section-label">Analiza techniczna i statystyczna</div>
-                <h3 class="section-title mb-3">Cena, średnie kroczące (MA7 / MA30) oraz anomalie cenowe</h3>
+                <h3 class="section-title mb-3">
+                    Cena, średnie kroczące (MA7 / MA30) oraz anomalie cenowe
+                    <a href="{{ url_for('main.guide') }}#indeks" class="help-pill" title="Jak działają średnie MA7/MA30?">?</a>
+                </h3>
                 <canvas id="myChart" height="105"></canvas>
             </div>
 
             <!-- ─── ANOMALIES TABLE ─── -->
             <div class="analytics-panel mb-4">
                 <div class="section-label">Detekcja anomalii</div>
-                <h3 class="section-title mb-2">Nietypowe skoki cenowe (30-dniowy Z-score ≥ 2.5)</h3>
+                <h3 class="section-title mb-2">
+                    Nietypowe skoki cenowe (30-dniowy Z-score ≥ 2.5)
+                    <a href="{{ url_for('main.guide') }}#z-score" class="help-pill" title="Co oznacza Z-score i anomalia?">?</a>
+                </h3>
                 <p class="text-muted small mb-3">
                     Dni, w których dzienna zmiana ceny istotnie odbiegała od 30-dniowej średniej i odchylenia standardowego.
                 </p>

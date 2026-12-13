@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Poradnik wskaźników — Jak czytać wykresy, Z-score, Sharpe, HHI i korelacje | {{ site_name }}{% endblock %}
+{% block meta_description %}Przystępny słownik wskaźników analitycznych rynku skrzynek CS2: co oznaczają Z-score, MA7/MA30, Risk vs Return, Sharpe Ratio, Max Drawdown, korelacja Pearsona, Alpha, Beta i HHI.{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Co oznacza Z-score i anomalia cenowa na wykresie skrzynki CS2?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Z-score mierzy, o ile odchyleń standardowych dzienna zmiana ceny skrzynki odbiegała od jej 30-dniowej średniej. Wartość |Z| >= 2.5 sygnalizuje nietypowy skok lub spadek cenowy, np. po aktualizacji CS2 lub wycofaniu skrzynki z aktywnej puli dropów."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Czym jest Max Drawdown (MDD) w analizie skrzynek CS2?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Max Drawdown pokazuje największy procentowy spadek ceny (lub wartości portfela) od historycznego szczytu do kolejnego dołka w badanym okresie. Pozwala ocenić realne ryzyko obsunięcia kapitału."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Jak działa podatek Steam przy sprzedaży skrzynek CS2?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rynek Społeczności Steam pobiera prowizję za wystawienie oraz opłatę gry CS2 (łącznie ok. 15%). W kalkulatorze i portfelu wartość netto obliczana jest mnożnikiem 0.95 x 0.90."
+      }
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="section-label">Edukacja i metodologia</div>
+    <h1 class="display-6 fw-bold mb-2">Poradnik: jak czytać tabele i wskaźniki</h1>
+    <p class="text-muted mb-4">
+        Krótkie, praktyczne wyjaśnienie wszystkich metryk, wykresów i tabel dostępnych w zakładkach
+        <a href="{{ url_for('main.data') }}" class="text-warning">Dane</a>, na stronach skrzynek oraz w
+        <a href="{{ url_for('main.user_chests') }}" class="text-warning">Analityce portfela</a>.
+    </p>
+
+    <!-- Szybka nawigacja po rozdziałach -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="#indeks" class="btn-sort">Indeks rynku &amp; MA7/MA30</a>
+        <a href="#risk-return" class="btn-sort">Risk vs Return &amp; Sharpe</a>
+        <a href="#drawdown" class="btn-sort">Max Drawdown</a>
+        <a href="#z-score" class="btn-sort">Z-score &amp; Anomalie</a>
+        <a href="#korelacja" class="btn-sort">Macierz korelacji</a>
+        <a href="#sezonowosc" class="btn-sort">Sezonowość &amp; Rozkład</a>
+        <a href="#portfel" class="btn-sort">Portfel: Alpha, Beta, HHI</a>
+        <a href="#prowizja" class="btn-sort">Prowizja Steam</a>
+    </div>
+
+    <div class="row g-4">
+        <!-- 1. Indeks rynku i MA7/MA30 -->
+        <div class="col-lg-6">
+            <article id="indeks" class="guide-card h-100">
+                <div class="section-label">Szeregi czasowe</div>
+                <h2 class="h4 fw-bold">Indeks rynku (baza = 100) oraz MA7 i MA30</h2>
+                <p class="small text-muted">
+                    <strong>Indeks rynku</strong> pokazuje kondycję całego rynku skrzynek CS2 jako jedną linię startującą od poziomu <code>100</code>.
+                    Zamiast zwykłej średniej arytmetycznej cen (którą zdominowałyby najdroższe skrzynki po 400+ zł), indeks kumuluje
+                    <em>średnią dzienną stopę zwrotu</em> wszystkich skrzynek — dzięki temu każda skrzynka ma równą wagę i dodanie nowej skrzynki nie przekłamuje wykresu.
+                </p>
+                <div class="guide-formula">Indeks(t) = 100 × ∏ (1 + średni_dzienny_zwrot_t)</div>
+                <p class="small text-muted mb-0">
+                    <strong>MA7</strong> (7-dniowa średnia krocząca) i <strong>MA30</strong> (30-dniowa) wygładzają codzienny szum cenowy.
+                    Gdy krótka MA7 przebija długą MA30 od dołu, często wskazuje to na krótkoterminowy impet wzrostowy; gdy spada poniżej MA30 — na osłabienie trendu.
+                </p>
+            </article>
+        </div>
+
+        <!-- 2. Risk vs Return & Sharpe -->
+        <div class="col-lg-6">
+            <article id="risk-return" class="guide-card h-100">
+                <div class="section-label">Efektywność ryzyka</div>
+                <h2 class="h4 fw-bold">Risk vs Return, Zmienność i Wskaźnik Sharpe’a</h2>
+                <p class="small text-muted">
+                    Wykres <strong>Risk vs Return</strong> zestawia stopę zwrotu (oś pionowa) z roczną zmiennością dziennych zwrotów (oś pozioma).
+                    Najbardziej efektywne skrzynki leżą w <strong>lewym górnym rogu</strong> (wysoki zwrot przy relatywnie niskich wahaniach).
+                </p>
+                <div class="guide-formula">Zmienność roczna = std(dzienne_zwroty) × √365 × 100%<br>Sharpe-like = mean(dzienne_zwroty) / std(dzienne_zwroty) × √365</div>
+                <p class="small text-muted mb-0">
+                    <strong>Wskaźnik Sharpe’a</strong> (&gt; 1.0 uznawany za bardzo dobry) odpowiada na pytanie: <em>ile zwrotu przypada na jednostkę ponoszonego ryzyka?</em>
+                    W tabeli „Najbardziej niestabilne ceny” używamy dodatkowo <strong>CV (współczynnika zmienności = odchylenie std / średnia cena)</strong>, który pokazuje rozrzut samej ceny.
+                </p>
+            </article>
+        </div>
+
+        <!-- 3. Max Drawdown -->
+        <div class="col-lg-6">
+            <article id="drawdown" class="guide-card h-100">
+                <div class="section-label">Zarządzanie ryzykiem</div>
+                <h2 class="h4 fw-bold">Max Drawdown (MDD) oraz ATH / ATL</h2>
+                <p class="small text-muted">
+                    <strong>Max Drawdown</strong> to największy historyczny spadek od szczytu do kolejnego dołka w wybranym okresie.
+                    Jeśli skrzynka wzrosła do 20 zł, a potem spadła do 10 zł, jej Max Drawdown wynosi <strong>-50%</strong>.
+                </p>
+                <div class="guide-formula">MDD = min( (Cena_t − Max_dotychczasowa_cena) / Max_dotychczasowa_cena ) × 100%</div>
+                <p class="small text-muted mb-0">
+                    <strong>ATH (All-Time High)</strong> i <strong>ATL (All-Time Low)</strong> to odpowiednio najwyższa i najniższa cena w całej historii danej skrzynki w bazie.
+                    W portfelu pokazujemy też kolumnę <strong>„Od ATH”</strong>, czyli jak daleko aktualna cena znajduje się od historycznego rekordu.
+                </p>
+            </article>
+        </div>
+
+        <!-- 4. Z-score & Anomalie -->
+        <div class="col-lg-6">
+            <article id="z-score" class="guide-card h-100">
+                <div class="section-label">Statystyka i detekcja anomalii</div>
+                <h2 class="h4 fw-bold">Z-score (|Z| ≥ 2.5) i wykrywanie anomalii cenowych</h2>
+                <p class="small text-muted">
+                    Na podstronie każdej skrzynki czerwone kropki oznaczają <strong>anomalie cenowe</strong> — dni, w których dzienna zmiana ceny była statystycznie skrajna na tle poprzednich 30 dni.
+                </p>
+                <div class="guide-formula">Z-score = (dzienna_zmiana_% − średnia_30d) / odchylenie_std_30d</div>
+                <p class="small text-muted mb-0">
+                    W rozkładzie normalnym ~99% obserwacji mieści się w przedziale <code>[-2.5σ, +2.5σ]</code>.
+                    Przekroczenie progu <strong>|Z| ≥ 2.5</strong> oznacza nietypowe wydarzenie rynkowe — w CS2 zazwyczaj wywołane aktualizacją Valve, usunięciem skrzynki z aktywnej puli dropów, premierą nowego Armory lub gwałtownym wykupem na rynku.
+                </p>
+            </article>
+        </div>
+
+        <!-- 5. Macierz korelacji -->
+        <div class="col-lg-6">
+            <article id="korelacja" class="guide-card h-100">
+                <div class="section-label">Dywersyfikacja</div>
+                <h2 class="h4 fw-bold">Macierz korelacji Pearsona (-1.00 do +1.00)</h2>
+                <p class="small text-muted">
+                    Heatmapa korelacji mierzy, na ile dzienne zwroty dwóch skrzynek poruszają się w tym samym kierunku:
+                </p>
+                <ul class="small text-muted mb-2">
+                    <li><strong>+0.70 do +1.00 (mocna zieleń):</strong> skrzynki rosną i spadają razem — słabsza dywersyfikacja.</li>
+                    <li><strong>ok. 0.00 (ciemne tło):</strong> ruchy cenowe są od siebie niezależne — świetna dywersyfikacja portfela.</li>
+                    <li><strong>poniżej 0 (czerwień):</strong> ruch w przeciwnych kierunkach.</li>
+                </ul>
+                <p class="small text-muted mb-0">
+                    Przekątna tabeli zawsze wynosi <code>1.00</code>, bo każda skrzynka jest idealnie skorelowana sama ze sobą.
+                </p>
+            </article>
+        </div>
+
+        <!-- 6. Sezonowość & Rozkład -->
+        <div class="col-lg-6">
+            <article id="sezonowosc" class="guide-card h-100">
+                <div class="section-label">Wzorce kalendarzowe</div>
+                <h2 class="h4 fw-bold">Sezonowość miesięczna i rozkład dziennych zwrotów</h2>
+                <p class="small text-muted">
+                    <strong>Sezonowość miesięczna</strong> grupuje miesięczne zwroty indeksu rynku od 2013 roku według miesięcy kalendarzowych (Sty–Gru).
+                    Po najechaniu na słupek widzisz <strong>średnią</strong>, <strong>medianę</strong> (odporną na pojedyncze ekstremalne lata) oraz <strong>win-rate</strong> (w ilu % lat dany miesiąc zakończył się na plusie).
+                </p>
+                <p class="small text-muted mb-0">
+                    <strong>Histogram rozkładu dziennych zwrotów</strong> pokazuje, jak często zdarzają się spokojne dni (±1–2%), a jak często występują tzw. <em>grube ogony</em> (gwałtowne skoki i krachy).
+                </p>
+            </article>
+        </div>
+
+        <!-- 7. Portfel: Alpha, Beta, HHI -->
+        <div class="col-lg-6">
+            <article id="portfel" class="guide-card h-100">
+                <div class="section-label">Analityka portfela (/user_chests)</div>
+                <h2 class="h4 fw-bold">Alpha, Beta i indeks koncentracji HHI</h2>
+                <ul class="small text-muted mb-0">
+                    <li class="mb-2"><strong>Alpha (pp vs rynek CS2):</strong> różnica między zwrotem Twojego portfela a zwrotem indeksu całego rynku skrzynek w tym samym okresie. Dodatnia Alpha oznacza, że Twoje skrzynki pokonały średnią rynkową.</li>
+                    <li class="mb-2"><strong>Beta portfela:</strong> wrażliwość portfela na ruchy całego rynku. <code>Beta = 1.0</code> oznacza ruch w tempie rynku; <code>Beta &gt; 1.2</code> to portfel agresywniejszy; <code>Beta &lt; 0.8</code> — bardziej defensywny.</li>
+                    <li class="mb-2"><strong>Indeks HHI (Herfindahl–Hirschman Index):</strong> suma kwadratów udziałów procentowych pozycji (od 0 do 10 000). Jedna skrzynka = <code>10 000</code> (maksymalna koncentracja). Poniżej <code>1500</code> oznacza wysoką dywersyfikację, <code>1500–2500</code> średnią, powyżej <code>2500</code> wysoką koncentrację.</li>
+                    <li><strong>Wkład w portfel (pp):</strong> ile punktów procentowych do łącznego wyniku portfela dołożyła konkretna skrzynka.</li>
+                </ul>
+            </article>
+        </div>
+
+        <!-- 8. Prowizja Steam -->
+        <div class="col-lg-6">
+            <article id="prowizja" class="guide-card h-100">
+                <div class="section-label">Kalkulacja netto</div>
+                <h2 class="h4 fw-bold">Wartość brutto vs netto (prowizja Steam)</h2>
+                <p class="small text-muted">
+                    Podczas sprzedaży przedmiotu na Rynku Społeczności Steam pobierana jest opłata transakcyjna Steam (~5%) oraz opłata wydawcy gry CS2 (~10%).
+                </p>
+                <div class="guide-formula">Wartość netto ≈ Wartość brutto × 0.95 × 0.90 (ok. 85.5% ceny rynkowej)</div>
+                <p class="small text-muted mb-0">
+                    Wszystkie wartości netto w <a href="{{ url_for('main.calculate') }}" class="text-warning">Kalkulatorze</a>
+                    oraz w <a href="{{ url_for('main.user_chests') }}" class="text-warning">Moich skrzyniach</a> uwzględniają ten przelicznik automatycznie.
+                </p>
+            </article>
+        </div>
+    </div>
+</div>
+{% endblock %}

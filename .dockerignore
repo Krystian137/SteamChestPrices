@@ -1,0 +1,16 @@
+.git/
+.github/
+.venv/
+.venv1/
+venv/
+.idea/
+.vscode/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+tests/
+notebooks/
+docs/
+prices.json
+latest_prices.json

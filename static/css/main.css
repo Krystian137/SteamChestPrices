@@ -889,3 +889,113 @@ input[type="password"] {
 .text-warning {
     color: #fbbf24 !important;
 }
+
+/* ─── COMMERCIAL FOOTER, COOKIE BANNER, HELP PILLS & AD SLOTS ─── */
+.site-footer {
+    background-color: var(--bg-nav);
+    border-top: 1px solid var(--border-subtle);
+    position: relative;
+    z-index: 1;
+}
+
+.footer-brand {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-olive);
+    margin-bottom: 0.35rem;
+}
+
+.footer-links a,
+.footer-cookie-btn {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.84rem;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.footer-links a:hover,
+.footer-cookie-btn:hover {
+    color: var(--accent-gold);
+    text-decoration: underline;
+}
+
+.cookie-banner {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(24, 23, 15, 0.97);
+    border-top: 1px solid var(--accent-olive);
+    padding: 0.9rem 0;
+    z-index: 1080;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.6);
+}
+
+.help-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--border-glow);
+    color: var(--accent-gold);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-decoration: none;
+    vertical-align: middle;
+    margin-left: 0.45rem;
+    transition: all 0.2s;
+}
+
+.help-pill:hover {
+    background: var(--accent-olive);
+    color: #fff;
+    border-color: var(--accent-olive);
+}
+
+.guide-card,
+.legal-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+    scroll-margin-top: 90px;
+}
+
+.guide-formula {
+    background: rgba(0, 0, 0, 0.28);
+    border-left: 3px solid var(--accent-orange);
+    border-radius: 6px;
+    padding: 0.7rem 1rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.86rem;
+    color: var(--accent-gold);
+    margin: 0.75rem 0;
+}
+
+.ad-slot-wrapper {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px dashed var(--border-subtle);
+    border-radius: 10px;
+    padding: 0.5rem;
+    min-height: 100px;
+    text-align: center;
+}
+
+.ad-slot-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+}

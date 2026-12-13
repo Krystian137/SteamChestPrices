@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}404 — Nie znaleziono strony | {{ site_name }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+    <div class="section-label justify-content-center">Błąd 404</div>
+    <h1 class="display-4 fw-bold mb-3">Nie znaleziono strony</h1>
+    <p class="text-muted mb-4">Strona lub skrzynka, której szukasz, nie istnieje albo adres uległ zmianie.</p>
+    <a href="{{ url_for('main.home') }}" class="btn btn-primary me-2">Wróć na stronę główną</a>
+    <a href="{{ url_for('main.data') }}" class="btn btn-secondary">Przejdź do analityki</a>
+</div>
+{% endblock %}

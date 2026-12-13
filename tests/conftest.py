@@ -5,15 +5,20 @@ import pytest
 
 from __init__ import create_app, db
 from models import Case, PriceEntry
+from routes import clear_analytics_cache
 
 
 @pytest.fixture
 def app():
+    clear_analytics_cache()
     test_app = create_app(
         {
             "TESTING": True,
             "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
             "SECRET_KEY": "test-secret-key",
+            "WTF_CSRF_ENABLED": False,
+            "RATELIMIT_ENABLED": False,
+            "SITE_URL": "https://cs2.example.com",
         }
     )
     with test_app.app_context():
@@ -21,6 +26,7 @@ def app():
         yield test_app
         db.session.remove()
         db.drop_all()
+        clear_analytics_cache()
 
 
 @pytest.fixture

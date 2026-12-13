@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Polityka prywatności i plików cookies — {{ site_name }}{% endblock %}
+{% block meta_description %}Polityka prywatności, zasady przetwarzania danych (RODO/GDPR) oraz wykorzystywania plików cookies i reklam w serwisie CS2 Case Tracker.{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="section-label">Prywatność i RODO</div>
+    <h1 class="display-6 fw-bold mb-4">Polityka prywatności i plików cookies</h1>
+
+    <div class="legal-card">
+        <p class="small text-muted">Ostatnia aktualizacja: grudzień 2026</p>
+
+        <h2 class="h5 fw-bold mt-4">1. Administrator danych</h2>
+        <p class="text-muted">
+            Administratorem serwisu <strong>{{ site_name }}</strong> jest jego twórca. W sprawach związanych z ochroną danych
+            osobowych i prywatnością można skontaktować się pod adresem e-mail:
+            <a href="mailto:{{ contact_email }}" class="text-warning">{{ contact_email }}</a>.
+        </p>
+
+        <h2 class="h5 fw-bold mt-4">2. Jakie dane przetwarzamy i w jakim celu</h2>
+        <ul class="text-muted">
+            <li><strong>Konto użytkownika (dobrowolne):</strong> wyłącznie wybrana nazwa użytkownika (login), zaszyfrowany skrót hasła (PBKDF2-SHA256) oraz lista skrzynek zapisana w zakładce „Moje skrzynie”. Nie wymagamy podawania imienia, nazwiska ani połączenia z kontem Steam.</li>
+            <li><strong>Logi techniczne i bezpieczeństwo:</strong> tymczasowe dane techniczne (np. adres IP w pamięci serwera dla mechanizmów ochrony przed nadużyciami / rate limitingu).</li>
+        </ul>
+
+        <h2 class="h5 fw-bold mt-4">3. Pliki cookies i technologie śledzące</h2>
+        <ul class="text-muted">
+            <li><strong>Cookies niezbędne:</strong> sesyjny plik cookie Flaska (utrzymanie logowania, ochrona formularzy CSRF, komunikaty systemowe) oraz zapis wyboru zgody na cookies w <code>localStorage</code>. Są wymagane do prawidłowego działania serwisu.</li>
+            <li><strong>Cookies analityczne i reklamowe (opcjonalne):</strong> uruchamiane <strong>wyłącznie po wyrażeniu zgody</strong> w banerze cookies (np. Google Analytics w celu analizy statystyk odwiedzin lub Google AdSense w celu wyświetlania reklam pomagających utrzymać serwis).</li>
+        </ul>
+        <p class="text-muted">
+            Zgodę na opcjonalne pliki cookies możesz zmienić lub wycofać w dowolnym momencie, klikając
+            <strong>„Ustawienia cookies”</strong> w stopce strony lub czyszcząc dane witryny w przeglądarce.
+        </p>
+
+        <h2 class="h5 fw-bold mt-4">4. Reklamy podmiotów trzecich (Google AdSense)</h2>
+        <p class="text-muted">
+            Jeżeli w serwisie wyświetlane są reklamy Google AdSense (po wyrażeniu zgody użytkownika), Google oraz jego partnerzy mogą używać plików cookies do dopasowywania reklam. Użytkownik może zarządzać personalizacją reklam w
+            <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" class="text-warning">Ustawieniach reklam Google</a>.
+        </p>
+
+        <h2 class="h5 fw-bold mt-4">5. Prawa użytkownika (RODO / GDPR)</h2>
+        <p class="text-muted mb-0">
+            Masz prawo do dostępu do swoich danych, ich sprostowania, usunięcia konta oraz ograniczenia przetwarzania.
+            Aby usunąć konto użytkownika z bazy, napisz na <a href="mailto:{{ contact_email }}" class="text-warning">{{ contact_email }}</a>.
+        </p>
+    </div>
+</div>
+{% endblock %}

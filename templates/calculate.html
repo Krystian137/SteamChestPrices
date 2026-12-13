@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 
+{% block title %}Kalkulator wartości skrzyń CS2 (brutto i netto Steam) — {{ site_name }}{% endblock %}
+{% block meta_description %}Oblicz wartość swojej kolekcji skrzynek CS2 na Steam Market brutto oraz netto po prowizji Steam (5% + 10% gry). Aktualne ceny w PLN.{% endblock %}
+
 {% block content %}
 <div class="container mt-5">
     <h2 class="mb-6 pt-3">Kalkulator wartości skrzyń</h2>
     <form action="{{ url_for('main.calculate') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div id="fields-container" class="row">
             {% if form_data and form_data['case_code'] %}
                 {% for i in range(form_data['case_code']|length) %}

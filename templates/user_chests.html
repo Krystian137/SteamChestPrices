@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Moje skrzynie — Analityka portfela{% endblock %}
+{% block title %}Moje skrzynie — Analityka portfela | {{ site_name }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
 <div class="container mt-3 py-4">
     <h2 class="mb-4">Dodaj skrzynie do portfela</h2>
     <form action="{{ url_for('main.user_chests') }}" method="POST" class="mb-5">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div id="fields-container" class="row">
             {% include 'user_case_field.html' %}
         </div>
@@ -21,7 +23,10 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
                 <div class="section-label">Analityka portfela</div>
-                <h3 class="section-title m-0">Wycena, ryzyko i benchmark względem rynku CS2</h3>
+                <h3 class="section-title m-0">
+                    Wycena, ryzyko i benchmark względem rynku CS2
+                    <a href="{{ url_for('main.guide') }}#portfel" class="help-pill" title="Co oznaczają Alpha, Beta, Sharpe i HHI?">?</a>
+                </h3>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <div class="sort-bar m-0">
@@ -192,7 +197,10 @@
         {% if portfolio_stats.correlation and portfolio_stats.correlation.labels|length >= 2 %}
         <div class="mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
             <div class="section-label">Dywersyfikacja</div>
-            <h4 class="section-title fs-5 mb-2">Macierz korelacji Twoich skrzynek</h4>
+            <h4 class="section-title fs-5 mb-2">
+                Macierz korelacji Twoich skrzynek
+                <a href="{{ url_for('main.guide') }}#korelacja" class="help-pill" title="Jak czytać macierz korelacji?">?</a>
+            </h4>
             <p class="small text-muted mb-3">
                 Średnia korelacja par w portfelu:
                 <strong class="text-light">{{ "%.2f"|format(portfolio_stats.correlation.avg_correlation) if portfolio_stats.correlation.avg_correlation is not none else "—" }}</strong>
@@ -259,10 +267,12 @@
                     </td>
                     <td>
                         <form action="{{ url_for('main.edit_chest', case_id=case.id) }}" method="POST" class="d-inline edit-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="number" name="new_quantity" value="{{ case.quantity }}" min="1" required style="width: 75px;">
                             <button type="submit" class="btn btn-warning btn-sm">Edytuj</button>
                         </form>
                         <form action="{{ url_for('main.delete_chest', case_id=case.id) }}" method="POST" class="d-inline delete-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-danger btn-sm">Usuń</button>
                         </form>
                     </td>
