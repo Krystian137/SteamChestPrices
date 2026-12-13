@@ -79,6 +79,7 @@
           </form>
         </div>
       </div>
+      <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
     </nav>
 
     <main class="container mt-5 flex-grow-1">
@@ -125,6 +126,9 @@
             </div>
         </div>
     </footer>
+
+    <!-- ─── BACK TO TOP BUTTON ─── -->
+    <button type="button" class="back-to-top" id="backToTopBtn" aria-label="Wróć na górę" title="Wróć na górę">↑</button>
 
     <!-- ─── GDPR / COOKIE CONSENT BANNER ─── -->
     <div id="cookieBanner" class="cookie-banner d-none" role="dialog" aria-live="polite" aria-label="Zgoda na pliki cookies">
@@ -204,23 +208,28 @@
             });
         }
 
-        // Lightweight scroll-reveal animation (respects prefers-reduced-motion)
-        const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const targets = document.querySelectorAll(".analytics-panel, .kpi-card, .guide-card, .legal-card, .reveal-on-scroll");
-        if (!prefersReduced && "IntersectionObserver" in window && targets.length) {
-            const observer = new IntersectionObserver((entries, obs) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add("is-visible");
-                        obs.unobserve(entry.target);
-                    }
-                });
-            }, { threshold: 0.06, rootMargin: "0px 0px -24px 0px" });
+        // Subtle reading progress bar + Back-to-Top button (content is always 100% visible)
+        const progressBar = document.getElementById("scrollProgressBar");
+        const backToTop = document.getElementById("backToTopBtn");
 
-            targets.forEach((el, idx) => {
-                el.classList.add("reveal-ready");
-                el.style.transitionDelay = `${Math.min((idx % 6) * 45, 220)}ms`;
-                observer.observe(el);
+        function updateScrollUI() {
+            const scrollTop = window.scrollY || document.documentElement.scrollTop;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            if (progressBar) {
+                const pct = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+                progressBar.style.width = `${pct}%`;
+            }
+            if (backToTop) {
+                backToTop.classList.toggle("visible", scrollTop > 320);
+            }
+        }
+
+        window.addEventListener("scroll", updateScrollUI, { passive: true });
+        updateScrollUI();
+
+        if (backToTop) {
+            backToTop.addEventListener("click", function () {
+                window.scrollTo({ top: 0, behavior: "smooth" });
             });
         }
     })();
