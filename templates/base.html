@@ -112,6 +112,7 @@
                 <div class="col-md-7">
                     <ul class="footer-links list-unstyled d-flex flex-wrap justify-content-md-end gap-3 mb-2">
                         <li><a href="{{ url_for('main.guide') }}">Poradnik wskaźników</a></li>
+                        <li><a href="{{ url_for('main.api_docs') }}">Publiczne API</a></li>
                         <li><a href="{{ url_for('main.about') }}">O projekcie i kontakt</a></li>
                         <li><a href="{{ url_for('main.privacy') }}">Polityka prywatności</a></li>
                         <li><a href="{{ url_for('main.terms') }}">Regulamin</a></li>
@@ -200,6 +201,26 @@
         if (reopenBtn && banner) {
             reopenBtn.addEventListener("click", function () {
                 banner.classList.remove("d-none");
+            });
+        }
+
+        // Lightweight scroll-reveal animation (respects prefers-reduced-motion)
+        const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const targets = document.querySelectorAll(".analytics-panel, .kpi-card, .guide-card, .legal-card, .reveal-on-scroll");
+        if (!prefersReduced && "IntersectionObserver" in window && targets.length) {
+            const observer = new IntersectionObserver((entries, obs) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add("is-visible");
+                        obs.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.06, rootMargin: "0px 0px -24px 0px" });
+
+            targets.forEach((el, idx) => {
+                el.classList.add("reveal-ready");
+                el.style.transitionDelay = `${Math.min((idx % 6) * 45, 220)}ms`;
+                observer.observe(el);
             });
         }
     })();

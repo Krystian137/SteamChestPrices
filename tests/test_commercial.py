@@ -1,5 +1,8 @@
+import io
 import re
 import xml.etree.ElementTree as ET
+
+from openpyxl import load_workbook
 
 from __init__ import create_app, db
 from models import Case, User
@@ -127,3 +130,50 @@ def test_csrf_protection_rejects_post_without_token_and_accepts_valid_token():
 
         db.session.remove()
         db.drop_all()
+
+
+def test_public_api_v1_cors_and_docs(seeded_db):
+    client = seeded_db.test_client()
+
+    docs = client.get("/api-docs")
+    assert docs.status_code == 200
+    assert "/api/v1/market/summary" in docs.get_data(as_text=True)
+
+    cases_resp = client.get("/api/v1/cases")
+    assert cases_resp.status_code == 200
+    assert cases_resp.headers.get("Access-Control-Allow-Origin") == "*"
+    items = cases_resp.get_json()
+    assert len(items) == 3
+    assert items[0]["latest_price_pln"] is not None
+
+    summary_resp = client.get("/api/v1/market/summary?period=90")
+    assert summary_resp.status_code == 200
+    assert summary_resp.headers.get("Access-Control-Allow-Origin") == "*"
+    summary = summary_resp.get_json()
+    assert summary["total_cases"] == 3
+    assert len(summary["top_gainers"]) == 3
+    assert len(summary["market_index"]) == 65
+
+
+def test_excel_exports_market_and_portfolio(seeded_db):
+    client = seeded_db.test_client()
+
+    # Market Excel export (.xlsx with 4 sheets)
+    xlsx_resp = client.get("/data/export.xlsx?period=90")
+    assert xlsx_resp.status_code == 200
+    assert "spreadsheetml.sheet" in xlsx_resp.content_type
+    wb = load_workbook(io.BytesIO(xlsx_resp.data))
+    assert wb.sheetnames == ["Podsumowanie", "Indeks_Rynku", "Sezonowosc", "Historia_Cen"]
+    assert wb["Podsumowanie"].max_row == 4  # header + 3 cases
+    assert wb["Historia_Cen"].max_row == 1 + 3 * 65
+
+    # User portfolio Excel export (.xlsx with 2 sheets)
+    client.post("/register", data={"name": "exceluser", "password": "strongpassword"})
+    client.post("/user_chests", data={"case_code[]": ["Gamma%20Case"], "quantity[]": ["5"]})
+    port_resp = client.get("/user_chests/export.xlsx?days=90")
+    assert port_resp.status_code == 200
+    assert "spreadsheetml.sheet" in port_resp.content_type
+    pwb = load_workbook(io.BytesIO(port_resp.data))
+    assert pwb.sheetnames == ["Pozycje_Portfela", "Historia_Wyceny"]
+    assert pwb["Pozycje_Portfela"].max_row == 2
+    assert pwb["Historia_Wyceny"].max_row == 66

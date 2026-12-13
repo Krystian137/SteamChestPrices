@@ -36,6 +36,7 @@ from analytics import (
     risk_vs_return,
     top_movers,
 )
+from excel_export import build_market_excel, build_portfolio_excel
 from models import Case, PriceEntry, User, UserCase, db
 
 main = Blueprint("main", __name__)
@@ -234,6 +235,7 @@ def get_price_history(case_code):
 
 
 @main.route("/api/cases/<path:market_code>/analysis")
+@main.route("/api/v1/cases/<path:market_code>/analysis")
 @limiter.limit("60 per minute")
 def api_case_analysis(market_code):
     period = request.args.get("period", "year").lower()
@@ -470,6 +472,23 @@ def export_user_portfolio_csv():
     )
 
 
+@main.route("/user_chests/export.xlsx")
+@login_required
+@limiter.limit("15 per minute")
+def export_user_portfolio_excel():
+    days = request.args.get("days", 180, type=int)
+    if days not in (30, 90, 180, 365):
+        days = 180
+
+    user_cases = UserCase.query.filter_by(user_id=current_user.id).all()
+    xlsx_bytes = build_portfolio_excel(user_cases, days=days)
+    return Response(
+        xlsx_bytes,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=my_cs2_portfolio_{days}d.xlsx"},
+    )
+
+
 @main.route("/data")
 def data():
     period_days = request.args.get("period", 365, type=int)
@@ -548,19 +567,43 @@ def export_json():
     return jsonify(grouped)
 
 
+@main.route("/data/export.xlsx")
+@limiter.limit("15 per minute")
+def export_excel():
+    period_days = request.args.get("period", 365, type=int)
+    if period_days not in (30, 90, 365):
+        period_days = 365
+
+    xlsx_bytes = build_market_excel(days=period_days)
+    return Response(
+        xlsx_bytes,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=cs2_case_prices_{period_days}d.xlsx"},
+    )
+
+
 @main.route("/api/cases")
+@main.route("/api/v1/cases")
 @limiter.limit("60 per minute")
 def api_cases():
-    all_cases = Case.query.order_by(Case.name).all()
+    snapshot = get_cases_snapshot()
     return jsonify(
         [
-            {"name": c.name, "market_code": c.market_code, "image_url": c.image_url}
-            for c in all_cases
+            {
+                "name": item["name"],
+                "market_code": item["code"],
+                "image_url": item["image"],
+                "latest_price_pln": item["latest_price"],
+                "percent_change_24h": item["percent_change"],
+                "last_updated": item["last_updated"],
+            }
+            for item in snapshot
         ]
     )
 
 
 @main.route("/api/cases/<path:market_code>/prices")
+@main.route("/api/v1/cases/<path:market_code>/prices")
 @limiter.limit("60 per minute")
 def api_case_prices(market_code):
     period = request.args.get("period", "year")
@@ -584,6 +627,37 @@ def api_case_prices(market_code):
             for e in query.all()
         ]
     )
+
+
+@main.route("/api/v1/market/summary")
+@limiter.limit("30 per minute")
+def api_market_summary():
+    period_days = request.args.get("period", 365, type=int)
+    if period_days not in (30, 90, 365):
+        period_days = 365
+
+    last_ts = latest_database_timestamp()
+    gainers = top_movers(days=period_days, limit=5, direction="gainers")
+    losers = top_movers(days=period_days, limit=5, direction="losers")
+
+    return jsonify(
+        {
+            "period_days": period_days,
+            "last_updated": last_ts.strftime("%Y-%m-%d") if last_ts else None,
+            "total_cases": Case.query.count(),
+            "total_entries": PriceEntry.query.count(),
+            "top_gainers": [vars(m) for m in gainers],
+            "top_losers": [vars(m) for m in losers],
+            "risk_vs_return": risk_vs_return(days=period_days),
+            "market_index": market_index(days=period_days),
+            "seasonality": monthly_seasonality(),
+        }
+    )
+
+
+@main.route("/api-docs")
+def api_docs():
+    return render_template("api_docs.html")
 
 
 # ─── EDUCATIONAL, TRUST & LEGAL PAGES (SEO + ADSENSE / GDPR) ───
@@ -648,6 +722,7 @@ def sitemap_xml():
         (url_for("main.data"), default_lastmod, "daily", "0.9"),
         (url_for("main.calculate"), default_lastmod, "weekly", "0.8"),
         (url_for("main.guide"), default_lastmod, "monthly", "0.8"),
+        (url_for("main.api_docs"), default_lastmod, "monthly", "0.75"),
         (url_for("main.about"), default_lastmod, "monthly", "0.6"),
         (url_for("main.privacy"), default_lastmod, "yearly", "0.3"),
         (url_for("main.terms"), default_lastmod, "yearly", "0.3"),

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Publiczne REST API v1 — Dokumentacja | {{ site_name }}{% endblock %}
+{% block meta_description %}Darmowe publiczne REST API (JSON) do cen skrzynek CS2 ze Steam Market: lista skrzynek z aktualnymi cenami, historia cen, średnie MA7/MA30, anomalie Z-score i podsumowanie rynku.{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="section-label">Dla programistów i analityków</div>
+    <h1 class="display-6 fw-bold mb-2">Publiczne REST API v1 (JSON)</h1>
+    <p class="text-muted mb-4">
+        Darmowe, otwarte API (bez klucza API, z obsługą CORS <code>*</code>) do pobierania aktualnych i historycznych cen skrzynek CS2
+        w PLN. Idealne do własnych skryptów w Pythonie, notebooków Pandas, Power BI, Excela (Power Query) lub botów Discord.
+    </p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="kpi-label">Bazowy URL</div>
+                <div class="small fw-semibold text-warning text-break">{{ site_url }}/api/v1</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="kpi-label">Format &amp; CORS</div>
+                <div class="small fw-semibold text-light">JSON (UTF-8) · CORS włączony</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="kpi-label">Limit zapytań</div>
+                <div class="small fw-semibold text-light">30–60 zapytań / minutę / IP</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Endpointy -->
+    <div class="d-flex flex-column gap-4 mb-5">
+        <div class="guide-card reveal-on-scroll">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <span class="badge bg-success me-2">GET</span>
+                    <code class="fs-6 text-warning">/api/v1/cases</code>
+                </div>
+                <a href="{{ url_for('main.api_cases') }}" target="_blank" class="btn btn-secondary btn-sm">Wypróbuj JSON →</a>
+            </div>
+            <p class="small text-muted mb-2">
+                Zwraca listę wszystkich śledzonych skrzynek CS2 wraz z kodem Steam, najnowszą ceną w PLN, dzienną zmianą procentową i datą ostatniej aktualizacji.
+            </p>
+            <div class="guide-formula">curl {{ site_url }}/api/v1/cases</div>
+        </div>
+
+        <div class="guide-card reveal-on-scroll">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <span class="badge bg-success me-2">GET</span>
+                    <code class="fs-6 text-warning">/api/v1/cases/&lt;market_code&gt;/prices?period=year</code>
+                </div>
+                <a href="/api/v1/cases/Gamma%2520Case/prices?period=month" target="_blank" class="btn btn-secondary btn-sm">Przykład (Gamma Case) →</a>
+            </div>
+            <p class="small text-muted mb-2">
+                Zwraca szereg czasowy cen wybranej skrzynki. Parametr <code>period</code>: <code>week</code>, <code>month</code>, <code>quarter</code>, <code>year</code> (domyślnie), <code>all</code>.
+            </p>
+            <div class="guide-formula">curl "{{ site_url }}/api/v1/cases/Gamma%2520Case/prices?period=year"</div>
+        </div>
+
+        <div class="guide-card reveal-on-scroll">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <span class="badge bg-success me-2">GET</span>
+                    <code class="fs-6 text-warning">/api/v1/cases/&lt;market_code&gt;/analysis?period=year</code>
+                </div>
+                <a href="/api/v1/cases/Gamma%2520Case/analysis?period=year" target="_blank" class="btn btn-secondary btn-sm">Przykład analizy →</a>
+            </div>
+            <p class="small text-muted mb-2">
+                Zwraca dzienne ceny wraz ze średnimi kroczącymi <strong>MA7</strong> i <strong>MA30</strong>, wykrytymi anomaliami <strong>Z-score (|Z| ≥ 2.5)</strong> oraz podsumowaniem KPI (ATH, ATL, Max Drawdown, zmienność roczna).
+            </p>
+            <div class="guide-formula">curl "{{ site_url }}/api/v1/cases/Gamma%2520Case/analysis?period=year"</div>
+        </div>
+
+        <div class="guide-card reveal-on-scroll">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <span class="badge bg-success me-2">GET</span>
+                    <code class="fs-6 text-warning">/api/v1/market/summary?period=365</code>
+                </div>
+                <a href="{{ url_for('main.api_market_summary', period=365) }}" target="_blank" class="btn btn-secondary btn-sm">Wypróbuj JSON →</a>
+            </div>
+            <p class="small text-muted mb-2">
+                Zwraca zagregowany przegląd całego rynku: Top 5 wzrostów i spadków, równoważony indeks rynku (baza = 100), analizę Risk vs Return oraz sezonowość miesięczną. Parametr <code>period</code>: <code>30</code>, <code>90</code> lub <code>365</code>.
+            </p>
+            <div class="guide-formula">curl "{{ site_url }}/api/v1/market/summary?period=365"</div>
+        </div>
+    </div>
+
+    <!-- Przykłady użycia: Python + Excel -->
+    <div class="analytics-panel reveal-on-scroll">
+        <div class="section-label">Szybki start</div>
+        <h2 class="h4 fw-bold mb-3">Przykład w Pythonie (Pandas) oraz w Excelu</h2>
+
+        <p class="small text-muted mb-2"><strong>Python + Pandas:</strong></p>
+<pre class="guide-formula mb-4" style="white-space: pre-wrap;">import pandas as pd
+import requests
+
+url = "{{ site_url }}/api/v1/cases/Gamma%2520Case/analysis?period=year"
+payload = requests.get(url, timeout=15).json()
+df = pd.DataFrame(payload["series"])
+print(df.tail())</pre>
+
+        <p class="small text-muted mb-2"><strong>Microsoft Excel (bez kodowania):</strong></p>
+        <p class="small text-muted mb-3">
+            Możesz pobrać gotowy, 4-arkuszowy plik Excela jednym kliknięciem albo podpiąć API w Excelu przez
+            <em>Dane → Z sieci Web → wpisz URL endpointu JSON</em>.
+        </p>
+        <a href="{{ url_for('main.export_excel') }}" class="btn btn-primary btn-sm me-2">Pobierz gotowy Excel (.xlsx)</a>
+        <a href="{{ url_for('main.export_csv') }}" class="btn btn-secondary btn-sm">Pobierz pełne CSV</a>
+    </div>
+</div>
+{% endblock %}

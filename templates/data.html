@@ -77,9 +77,10 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ url_for('main.export_csv') }}" class="btn btn-primary btn-sm">Pobierz CSV</a>
+            <a href="{{ url_for('main.export_excel', period=period_days) }}" class="btn btn-primary btn-sm">Pobierz Excel (.xlsx)</a>
+            <a href="{{ url_for('main.export_csv') }}" class="btn btn-secondary btn-sm">Pobierz CSV</a>
             <a href="{{ url_for('main.export_json') }}" class="btn btn-secondary btn-sm">Pobierz JSON</a>
-            <a href="{{ url_for('main.api_cases') }}" class="btn btn-outline-light btn-sm">REST API</a>
+            <a href="{{ url_for('main.api_docs') }}" class="btn btn-outline-light btn-sm">Dokumentacja API</a>
         </div>
     </div>
 

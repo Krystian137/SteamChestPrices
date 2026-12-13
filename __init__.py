@@ -151,6 +151,10 @@ def create_app(test_config: dict | None = None):
         if request.path.startswith("/static/"):
             response.headers.setdefault("Cache-Control", "public, max-age=604800")
 
+        if request.path.startswith("/api/"):
+            response.headers.setdefault("Access-Control-Allow-Origin", "*")
+            response.headers.setdefault("Access-Control-Allow-Methods", "GET, OPTIONS")
+
         return response
 
     @app.errorhandler(404)

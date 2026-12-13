@@ -36,8 +36,10 @@
                        class="btn-sort {{ 'active' if portfolio_days == d }}">{{ label }}</a>
                     {% endfor %}
                 </div>
+                <a href="{{ url_for('main.export_user_portfolio_excel', days=portfolio_days) }}"
+                   class="btn btn-primary btn-sm">Eksportuj Excel (.xlsx)</a>
                 <a href="{{ url_for('main.export_user_portfolio_csv', days=portfolio_days) }}"
-                   class="btn btn-secondary btn-sm">Eksportuj portfel CSV</a>
+                   class="btn btn-secondary btn-sm">CSV</a>
             </div>
         </div>
 
