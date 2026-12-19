@@ -2,7 +2,10 @@ name: Update Prices Daily
 
 on:
   schedule:
-    - cron: '17 0 * * *'  # codziennie o 00:17 UTC (omija szczyt o równej północy UTC)
+    # Primary run at 04:23 UTC (off-peak, avoids midnight UTC scheduler congestion)
+    - cron: '23 4 * * *'
+    # Backup run at 16:23 UTC (skips all 39 cases in ~2s with 0 Steam requests if morning succeeded)
+    - cron: '23 16 * * *'
   workflow_dispatch:
     inputs:
       force:

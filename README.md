@@ -1,7 +1,7 @@
 # CS2 Case Tracker — Steam Market ETL & Data Analytics App
 
 [![CI Tests](https://github.com/Krystian137/SteamChestPrices/actions/workflows/tests.yml/badge.svg)](https://github.com/Krystian137/SteamChestPrices/actions/workflows/tests.yml)
-[![Update Prices Daily](https://github.com/Krystian137/SteamChestPrices/actions/workflows/main.yml/badge.svg)](https://github.com/Krystian137/SteamChestPrices/actions/workflows/main.yml)
+[![Update Prices Daily](https://github.com/Krystian137/SteamChestPrices/actions/workflows/daily_price_update.yml/badge.svg)](https://github.com/Krystian137/SteamChestPrices/actions/workflows/daily_price_update.yml)
 
 Aplikacja webowa i zautomatyzowany pipeline ETL do śledzenia, gromadzenia i analizy historycznych cen skrzynek CS2 ze **Steam Community Market**. Projekt łączy backend w **Python / Flask / SQLAlchemy**, automatyczną dzienną aktualizację bazy w **GitHub Actions** oraz rozbudowany moduł **Data Analytics (Pandas + NumPy + SQL + Chart.js)**.
 
@@ -63,7 +63,7 @@ Steam Community Market API (priceoverview)
 
 ## Automatyczne aktualizacje i CI (GitHub Actions)
 
-1. **[.github/workflows/main.yml](.github/workflows/main.yml)** — codziennie o północy UTC (oraz ręcznie przez `workflow_dispatch`) uruchamia `python update.py --delay 5.0`, pobiera najnowsze ceny dla brakujących w danym dniu skrzynek i commituje zaktualizowaną bazę `instance/app.db`.
+1. **[.github/workflows/daily_price_update.yml](.github/workflows/daily_price_update.yml)** — codziennie o 04:23 UTC (z zapasowym przebiegiem o 16:23 UTC oraz ręcznie przez `workflow_dispatch`) uruchamia `python update.py --delay 6.0`, pobiera najnowsze ceny dla brakujących w danym dniu skrzynek i commituje zaktualizowaną bazę `instance/app.db`.
    - Ochrona przed blokadą Steam API: opóźnienie + losowy jitter między zapytaniami, respektowanie `Retry-After` i exponential backoff przy `429 Too Many Requests`, wczesne zatrzymanie przy trwałym rate-limicie oraz commit per skrzynka (brak utraty postępu).
    - *Uwaga:* GitHub Actions uruchamia harmonogram `cron` wyłącznie na domyślnej gałęzi repozytorium (np. `main`).
 2. **[.github/workflows/tests.yml](.github/workflows/tests.yml)** — automatycznie uruchamia zestaw testów `pytest` przy każdym `push` i `pull_request`.
